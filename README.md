@@ -11,7 +11,6 @@ It generalizes two nights of performance work on one large Wabbajack list (Nordi
 | | Original | Optimized | Change |
 |---|---|---|---|
 | Startup to a usable main menu | about 131 s | 38 s | −71% |
-| Launch to playable (save loaded) | about 165 s (estimate) | 64 s | −61% |
 | Save load | about 34.5 s | 26 s | −25% |
 | Average fps (5 scenes) | 101 | 123 | +22% |
 
@@ -20,8 +19,6 @@ DRAM-less NVMe SSD. Skyrim SE 1.6.1170, Nordic Souls 3 PBR through MO2, frame ge
 yours will differ. Details and per-scene numbers: [docs/case-study-nsp.md](docs/case-study-nsp.md).
 
 ![Startup to a usable main menu, step by step](docs/img/startup-waterfall.svg)
-
-![Launch to playable over the optimization loops](docs/img/launch-to-playable.svg)
 
 ![Save load](docs/img/save-load-waterfall.svg)
 

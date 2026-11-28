@@ -144,41 +144,6 @@ def paired(title, subtitle, rows, unit, ticks, better, notes, mode):
     return document(height, "".join(out), title, subtitle, mode)
 
 
-def playable(mode):
-    title = "Launch to playable (save loaded), seconds"
-    subtitle = "Lower is better. The original value is an estimate summed from phases, not one measured run."
-    points = [("Original", "", 165.0, True), ("+ Modex handler", "on its own thread", 77.9, False),
-              ("+ five more", "handlers parallel", 72.5, False), ("+ file-array and", "position caches", 66.8, False),
-              ("Now", "+ dynamic_cast cache", 64.1, False)]
-    left, right, top, bottom = 70, WIDTH - 110, 70, 300
-    vmax = 180
-    sy = lambda v: bottom - (bottom - top) * v / vmax  # noqa: E731
-    xs = [left + (right - left) * i / (len(points) - 1) for i in range(len(points))]
-    out = [text(24, 30, title, "t h"), text(24, 50, subtitle, "m")]
-    for t in range(0, 181, 30):
-        out.append(f'<line x1="{left}" y1="{sy(t):.1f}" x2="{right}" y2="{sy(t):.1f}" class="g"/>')
-        out.append(text(left - 10, sy(t) + 4, f"{t}", "m", "end"))
-    out.append(f'<path d="M{xs[0]:.1f},{sy(points[0][2]):.1f}L{xs[1]:.1f},{sy(points[1][2]):.1f}" fill="none" '
-               f'class="lopt" stroke-width="2" stroke-dasharray="5 4"/>')
-    line = "".join(f"{'M' if i == 1 else 'L'}{xs[i]:.1f},{sy(p[2]):.1f}" for i, p in enumerate(points) if i >= 1)
-    out.append(f'<path d="{line}" fill="none" class="lopt" stroke-width="2"/>')
-    for i, (l1, l2, v, estimate) in enumerate(points):
-        x, y = xs[i], sy(v)
-        if estimate:
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" class="hole lopt" stroke-width="2"/>')
-            out.append(text(x + 10, y + 4, "165 (estimate)", "t b"))
-        else:
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" class="opt hole-ring"/>')
-            out.append(text(x, y - 12, f"{v:g}", "t b", "middle"))
-        anchor = "start" if i == 0 else "middle"
-        tx = x - 4 if i == 0 else x
-        out.append(text(tx, bottom + 20, l1, "t", anchor))
-        if l2:
-            out.append(text(tx, bottom + 36, l2, "m", anchor))
-    height = bottom + 56
-    return document(height, "".join(out), title, subtitle, mode)
-
-
 STARTUP = [
     ("Original", 131.0, "total"),
     ("NspPerf (merged loose-file tree)", -50.0, "lever"),
@@ -217,7 +182,6 @@ def charts(mode: str) -> dict[str, str]:
             "Startup to a usable main menu, seconds",
             "Each step is one stacked all-on vs all-off comparison; spread between runs was 2-3 s.",
             STARTUP, "s", [0, 20, 40, 60, 80, 100, 120, 140], "", mode),
-        "launch-to-playable.svg": playable(mode),
         "save-load-waterfall.svg": waterfall(
             "Save load, seconds",
             "The final value alternates between about 24.4 and 28.7 s from run to run; 26 s is typical.",
