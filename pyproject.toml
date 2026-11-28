@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skyrim-modlist-optimizer"
+version = "0.1.0"
+description = "Measure-first performance levers for Mod Organizer 2 Skyrim SE/AE modlists, plus an agent skill"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+# Live measurement (game launch, scripted scenes, frame stats, profiler). skyrim-devtools needs Python 3.13.
+measure = ["skyrim-devtools @ git+https://github.com/Mudcrab-Team/skyrim-devtools"]
+test = ["pytest>=7"]
+
+[project.scripts]
+modlist-optimizer = "modlist_optimizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

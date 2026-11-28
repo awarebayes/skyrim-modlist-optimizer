@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+# Local measurement output, logs and anything from a game install stay out of the repository.
+measure-runs/
+results*.jsonl
+*.log
+*.dll
+*.pdb
+*.ess
+*.skse
+*.bsa
+*.esp
+*.esm
+*.esl
+.local/

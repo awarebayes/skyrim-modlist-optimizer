@@ -1,0 +1,5 @@
+# Turns off Engine Fixes' own alpha-test wrapper so only PerfFixes' lock-free copy runs (bAlphaTest=1).
+# If your modlist already ships an EngineFixesCustom.toml, merge this key into a copy of it instead
+# (the optimizer's `apply` command does that for you).
+[Fixes]
+bBSLightingShaderForceAlphaTest = false

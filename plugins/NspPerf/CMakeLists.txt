@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.24)
+project(NspPerf CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+find_package(minhook CONFIG REQUIRED)
+add_library(NspPerf SHARED nspperf.cpp)
+target_compile_definitions(NspPerf PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(NspPerf PRIVATE /W4 /O2 /EHsc /permissive-)
+target_link_libraries(NspPerf PRIVATE minhook::minhook psapi)
