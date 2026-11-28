@@ -1,0 +1,28 @@
+name: Idea
+description: A performance lever worth adding to the catalog
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: "No machine details, game files, bytes, saves or raw addresses. Modlist and public mod names are fine."
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: What is slow, and what the lever does instead (engine functions by behaviour or Address Library ID).
+    validations:
+      required: true
+  - type: input
+    id: applies
+    attributes:
+      label: Applies to
+      description: Which DLL, INI key, mod or runtime makes it relevant.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Before → after, runs per arm, scenes, how verified. Label it "measured on one modlist/PC".
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risk and how to turn it off

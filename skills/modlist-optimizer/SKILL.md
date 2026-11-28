@@ -8,7 +8,7 @@ description: Profile and optimize a Skyrim SE/AE modlist managed by Mod Organize
 You optimize a user's MO2-managed Skyrim SE/AE modlist. The repository gives you:
 
 - `modlist-optimizer` (Python CLI, `pip install -e .`): `scan`, `clone-profile`, `apply` / `revert` / `status`,
-  `measure ...`, `verify-form-state`, `ideas`.
+  `measure ...`, `verify-form-state`, `contribute --dry-run`, `ideas`.
 - `docs/ideas.md`: every known lever with detection hint, measured example gain, risk, verification and off switch,
   plus the rejected ones. Read the entry before you propose an idea.
 - `plugins/`: source of three optional SKSE plugins (NspStartup, NspPerf, PerfFixes). The user builds them on
@@ -118,6 +118,35 @@ modlist-optimizer measure compare results.jsonl
 One table per area (startup, loads, per-scene fps/p99/worst frame), the levers now on in the clone, how to turn each
 off, what needs the user's decision, and the rejected ideas you did not retry. Label every number with the run
 count; one run per arm is one run per arm.
+
+### 7. Offer to contribute (once)
+
+Do this step only when the session produced something new: a new idea, a measured result for an existing idea on
+a different modlist or PC, a rejected idea with numbers, a detection rule, or a bug fix in the CLI or plugins.
+
+1. Run `gh auth status`. If no GitHub account is logged in, tell the user in one sentence that they can open an
+   issue at https://github.com/awarebayes/skyrim-modlist-optimizer/issues (idea, result or bug form), and stop.
+2. Otherwise ask the user **once**, in plain words, whether they want to contribute it to
+   awarebayes/skyrim-modlist-optimizer. Show exactly what would be published: the catalog entry or case-study text,
+   or the code diff. Ask separately whether to include a coarse hardware line (for example "8-core CPU, 32 GB,
+   NVMe"); leave it out unless they say yes.
+3. Never contribute without an explicit yes. A no, or no answer, is final for the session: do not ask again.
+4. On yes:
+   - `gh repo fork awarebayes/skyrim-modlist-optimizer --clone`, then make a branch in the fork's clone.
+   - Put the change in the right place, following [CONTRIBUTING.md](../../CONTRIBUTING.md):
+     - a `docs/ideas.md` entry using the catalog template (plus `catalog.py` if `apply` can turn it on);
+     - or a new `docs/case-studies/<modlist>.md` using the case-study template;
+     - or code plus tests.
+   - Run `python -m pytest`.
+   - Scrub before committing. Run `modlist-optimizer contribute --dry-run` in the clone and fix every finding. Check
+     by hand too:
+     - no user names, paths, IPs, host names or e-mail addresses;
+     - no game files, bytes, disassembly or raw addresses, and no saves;
+     - every number labelled "measured on one modlist/PC; yours will differ", with run counts.
+     Modlist names and public mod names are fine.
+   - Show the user the final `git diff` and get their go-ahead. Then commit, push to the fork, and open the PR with
+     `gh pr create --repo awarebayes/skyrim-modlist-optimizer`, filling in `.github/PULL_REQUEST_TEMPLATE.md`.
+   - Give the user the PR link.
 
 ## Reading frame-time stats
 

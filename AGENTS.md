@@ -8,6 +8,8 @@ modlists. Any coding agent can use it.
 - The lever catalog is [docs/ideas.md](docs/ideas.md), with a worked example in
   [docs/case-study-nsp.md](docs/case-study-nsp.md). Live measurement through skyrim-devtools is described in
   [docs/measuring.md](docs/measuring.md).
+- Contributing back (offer once, explicit yes, scrub, show the diff): [CONTRIBUTING.md](CONTRIBUTING.md) and step 7 of
+  the skill.
 - CLI: `pip install -e .`, then `modlist-optimizer --help`. Tests: `python -m pytest` (Python 3.11+).
 
 Rules for changing this repository:

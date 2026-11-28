@@ -1,0 +1,31 @@
+name: Result
+description: A measured result for an existing idea, or a rejected idea with numbers
+labels: [result]
+body:
+  - type: markdown
+    attributes:
+      value: "Measured on one modlist/PC; yours will differ. No machine details, game files, bytes, saves or raw addresses."
+  - type: input
+    id: idea
+    attributes:
+      label: Idea id
+      description: From `modlist-optimizer ideas`, or "new".
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Modlist and runtime
+      description: e.g. "<modlist> 1.6.1170, ~900 mods". Coarse hardware only if you want to share it.
+  - type: textarea
+    id: numbers
+    attributes:
+      label: Before → after
+      description: Startup, load, fps, p99, hitches per minute; runs per arm and scenes.
+    validations:
+      required: true
+  - type: input
+    id: verified
+    attributes:
+      label: How verified
+      description: Form-state hash, verify mode, GPU readback, log diff, or visual only.

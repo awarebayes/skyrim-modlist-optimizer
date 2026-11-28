@@ -74,6 +74,15 @@ python3.13 -m pip install -e '.[measure]'   # pulls skyrim-devtools from GitHub 
 Then follow its setup (plugin build, Windows host) and [docs/measuring.md](docs/measuring.md) to point it at the
 cloned MO2 profile.
 
+## Contribute your optimizations
+
+Measured something on your list? A new lever, a result on another modlist or PC, a rejected idea with numbers, a
+detection rule or a fix are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the catalog and case-study
+templates, the evidence expected and the privacy rules. The skill's agent offers this once at the end of a session,
+shows you exactly what would be published, and only opens a pull request if you say yes.
+`modlist-optimizer contribute --dry-run` shows what would be published and flags anything that looks private. You
+can also open an issue (idea, result or bug form).
+
 ## Development
 
 ```sh

@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, apply, catalog, clone, formstate, measure, scan, stats
+from . import __version__, apply, catalog, clone, contribute, formstate, measure, scan, stats
 from .mo2 import Instance
 
 
@@ -122,6 +122,19 @@ def cmd_verify(args) -> int:
     return worst
 
 
+def cmd_contribute(args) -> int:
+    repo = Path(args.repo)
+    files = [Path(f) for f in args.files] if args.files else contribute.changed_files(repo)
+    print("Would be published:" if files else "Nothing changed in the checkout.")
+    for f in files:
+        print(f"  {f}")
+    findings = contribute.check(files)
+    for x in findings:
+        print(f"SCRUB {x['rule']}: {x['file']}:{x['line']}: {x['text']}")
+    print("scrub check: " + ("clean" if not findings else f"{len(findings)} finding(s); fix or justify before publishing"))
+    return 1 if findings else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="modlist-optimizer", description=__doc__)
     p.add_argument("--version", action="version", version=__version__)
@@ -192,6 +205,12 @@ def build_parser() -> argparse.ArgumentParser:
             x.add_argument("--threads", default="main")
             x.add_argument("--out", default="measure-runs")
     m.set_defaults(func=cmd_measure)
+
+    k = sub.add_parser("contribute", help="list what a contribution would publish and scrub-check it (no network)")
+    k.add_argument("--dry-run", action="store_true", required=True, help="required: this command never publishes")
+    k.add_argument("--repo", default=".", help="the checkout holding the changes (default: current folder)")
+    k.add_argument("files", nargs="*", help="files to check instead of git's changed files")
+    k.set_defaults(func=cmd_contribute)
 
     v = sub.add_parser("verify-form-state", help="compare NspStartup form-state hashes (exactness of load levers)")
     v.add_argument("reference", help="NspStartup.log of the levers-off run")
