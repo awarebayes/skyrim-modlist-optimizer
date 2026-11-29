@@ -28,9 +28,9 @@ def test_report_lists_changes_reasons_and_diffs(instance: Path, plugin_dir: Path
     page = out.read_text()
     assert "startup-ini-cache" in page and "perffixes-alpha-test" in page
     assert "What and why" in page  # explanation pulled from docs/ideas.md
-    assert '<span class="add">+iIniCache=1</span>' in page
-    assert '<span class="del">-iIniCache=0</span>' in page
-    assert '<span class="add">+bDebugLogging = false</span>' in page or "bDebugLogging=false" in page
+    assert "iIniCache=1" in page and "class=add" in page
+    assert "iIniCache=0" in page and "class=del" in page
+    assert "bDebugLogging = false" in page and "data-view=split" in page
     assert "+MLO NspStartup" in page  # modlist.txt diff against the played profile
     assert "-40.0%" in page and "class='num good'" in page
     assert "needs your yes" in page
@@ -62,3 +62,16 @@ def test_redact_user_folders(instance: Path):
     inst = Instance.open(instance)
     text = r"C:\Users\someone\.local\x and /Users/someone/x"
     assert report.redact(text, inst) == r"C:\Users\<user>\.local\x and /Users/<user>/x"
+
+
+def test_html_share_escapes_placeholders(instance: Path, plugin_dir: Path, tmp_path: Path):
+    make_clone(instance)
+    inst = Instance.open(instance)
+    prof = inst.profile("Main-devtools")
+    apply.apply(inst, prof, ["nspperf-merged-tree"], plugin_dir, facts(inst, prof))
+    out = tmp_path / "r.html"
+    assert cli.main(["report", str(instance), "--profile", "Main-devtools", "--out", str(out), "--share",
+                     "--no-open"]) == 0
+    page = out.read_text()
+    assert str(instance) not in page and str(instance).replace("\\", "/") not in page
+    assert "&lt;MO2 instance&gt;" in page and "<MO2 instance>" not in page
