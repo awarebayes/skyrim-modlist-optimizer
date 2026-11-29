@@ -8,7 +8,7 @@ description: Profile and optimize a Skyrim SE/AE modlist managed by Mod Organize
 You optimize a user's MO2-managed Skyrim SE/AE modlist. The repository gives you:
 
 - `modlist-optimizer` (Python CLI, `pip install -e .`): `scan`, `clone-profile`, `apply` / `revert` / `status`,
-  `measure ...`, `verify-form-state`, `contribute --dry-run`, `ideas`.
+  `measure ...`, `report`, `verify-form-state`, `contribute --dry-run`, `ideas`.
 - `docs/ideas.md`: every known lever with detection hint, measured example gain, risk, verification and off switch,
   plus the rejected ones. Read the entry before you propose an idea.
 - `plugins/`: source of three optional SKSE plugins (NspStartup, NspPerf, PerfFixes). The user builds them on
@@ -115,9 +115,23 @@ modlist-optimizer measure compare results.jsonl
 
 ### 6. Report
 
-One table per area (startup, loads, per-scene fps/p99/worst frame), the levers now on in the clone, how to turn each
-off, what needs the user's decision, and the rejected ideas you did not retry. Label every number with the run
-count; one run per arm is one run per arm.
+Always finish with the browser report, also when nothing was measured:
+
+```
+modlist-optimizer report "<MO2 instance>" --profile <clone> --results results.jsonl --scan scan.json
+```
+
+It writes `modlist-optimizer-report.html` and opens it in the user's browser. The page shows:
+- the before/after table, with run counts;
+- every optimization that is on, with what it does and why (from `docs/ideas.md`), its risk and how it was checked,
+  each setting's old and new value, and the command that undoes just that one;
+- a diff of every file the optimizer wrote: the clone's `modlist.txt` against the played profile, each plugin INI
+  against all-off, each override against the copy the game read before;
+- the ideas still waiting for the user's decision.
+
+Leave out `--results` or `--scan` if that step was not run. In chat, add only what the page cannot know: which
+numbers are inside the noise, which levers you rejected or did not retry and why, and the decisions you need.
+The page holds the user's paths, so it stays on their machine and is never attached to an issue or PR.
 
 ### 7. Offer to contribute (once)
 

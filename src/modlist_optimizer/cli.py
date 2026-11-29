@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import __version__, apply, catalog, clone, contribute, formstate, measure, scan, stats
+from . import __version__, apply, catalog, clone, contribute, formstate, measure, report, scan, stats
 from .mo2 import Instance
 
 
@@ -77,6 +77,14 @@ def cmd_revert(args) -> int:
 def cmd_status(args) -> int:
     _, prof = _profile(args)
     print(json.dumps(apply.status(prof), indent=2))
+    return 0
+
+
+def cmd_report(args) -> int:
+    inst, prof = _profile(args)
+    out = report.write(inst, prof, Path(args.out), Path(args.results) if args.results else None,
+                       Path(args.scan) if args.scan else None, args.base, args.opt, open_browser=not args.no_open)
+    print(f"report: {out.resolve()}")
     return 0
 
 
@@ -180,6 +188,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("instance")
     s.add_argument("--profile", required=True)
     s.set_defaults(func=cmd_status)
+
+    s = sub.add_parser("report", help="write the final HTML breakdown (changes, why, diffs, results) and open it")
+    s.add_argument("instance")
+    s.add_argument("--profile", required=True, help="the cloned profile")
+    s.add_argument("--results", help="results.jsonl from `measure` for the before/after table")
+    s.add_argument("--scan", help="scan.json from `scan --json` for the ideas waiting for a decision")
+    s.add_argument("--base", default="off", help="arm label of the original state (default off)")
+    s.add_argument("--opt", default="on", help="arm label of the optimized state (default on)")
+    s.add_argument("--out", default="modlist-optimizer-report.html")
+    s.add_argument("--no-open", action="store_true", help="write the file without opening the browser")
+    s.set_defaults(func=cmd_report)
 
     m = sub.add_parser("measure", help="live A/B through skyrim-devtools (dry run unless --launch)")
     msub = m.add_subparsers(dest="measure", required=True)

@@ -86,7 +86,10 @@ modlist-optimizer status "<MO2 instance>" --profile "<your profile>-devtools"
 # 4. Measure off vs on (see docs/measuring.md); dry run unless --launch
 modlist-optimizer measure plan
 
-# 5. Undo exactly what apply did
+# 5. Full breakdown in your browser: every change, why, a diff of each file, before/after numbers
+modlist-optimizer report "<MO2 instance>" --profile "<your profile>-devtools" --results results.jsonl --scan scan.json
+
+# 6. Undo exactly what apply did
 modlist-optimizer revert "<MO2 instance>" --profile "<your profile>-devtools" --all
 ```
 
