@@ -107,6 +107,7 @@ def file_diffs(instance: Instance, profile: Profile, manifest: dict) -> list[dic
             if record.get("mod") != mod_name:
                 continue
             for rel in record.get("files", []):
+                rel = rel.replace("\\", "/")  # manifests written on Windows before paths were stored POSIX-style
                 found = clean.find(rel)
                 origin = f"{found[0]}/{rel}" if found else "(no such file before)"
                 out.append({
@@ -164,10 +165,8 @@ def _diff_html(d: dict) -> str:
             f"<p class=muted>{html.escape(d['note'])}</p>{body}</details>")
 
 
-def _results_html(rows: list[dict], base: str, opt: str) -> str:
-    if not rows:
-        return ("<p class=muted>No measurements given. Pass <code>--results results.jsonl</code> from "
-                "<code>modlist-optimizer measure</code> to show before/after numbers.</p>")
+def result_table(rows: list[dict], base: str, opt: str) -> list[dict]:
+    """Mean per (scene, metric) of each arm; startup rows first."""
     grouped: dict[tuple[str, str], dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
     for r in rows:
         grouped[(r.get("kind", "scene"), r.get("scene", "-"))][r["arm"]].append(r)
@@ -181,33 +180,52 @@ def _results_html(rows: list[dict], base: str, opt: str) -> str:
                 continue
             ma, mb = statistics.fmean(va), statistics.fmean(vb)
             pct = (mb - ma) / ma * 100 if ma else 0.0
-            better = (pct > 0) == higher_better and abs(pct) >= 0.05
-            cls = "good" if better else "bad" if abs(pct) >= 0.05 else "muted"
-            out.append(f"<tr><td>{html.escape(scene)}</td><td>{html.escape(label)}</td><td class=num>{ma:.2f}</td>"
-                       f"<td class=num>{mb:.2f}</td><td class='num {cls}'>{pct:+.1f}%</td>"
-                       f"<td class=num>{len(va)}/{len(vb)}</td></tr>")
-    if not out:
+            verdict = "same" if abs(pct) < 0.05 else "better" if (pct > 0) == higher_better else "worse"
+            out.append({"scene": scene, "metric": label, "before": ma, "after": mb, "pct": pct, "verdict": verdict,
+                        "runs": f"{len(va)}/{len(vb)}"})
+    return out
+
+
+NOISE_NOTE = ("Mean of the runs in each arm. One run per arm means a change smaller than the scene's run-to-run "
+              "spread (startup about 2-3 s, fps in combat up to 15 %) is not a result.")
+
+
+def _results_html(rows: list[dict], base: str, opt: str) -> str:
+    if not rows:
+        return ("<p class=muted>No measurements given. Pass <code>--results results.jsonl</code> from "
+                "<code>modlist-optimizer measure</code> to show before/after numbers.</p>")
+    table = result_table(rows, base, opt)
+    if not table:
         return f"<p class=muted>The results file has no rows for both arms {base!r} and {opt!r}.</p>"
+    cls = {"better": "good", "worse": "bad", "same": "muted"}
+    out = [f"<tr><td>{html.escape(r['scene'])}</td><td>{html.escape(r['metric'])}</td>"
+           f"<td class=num>{r['before']:.2f}</td><td class=num>{r['after']:.2f}</td>"
+           f"<td class='num {cls[r['verdict']]}'>{r['pct']:+.1f}%</td><td class=num>{r['runs']}</td></tr>"
+           for r in table]
     return (f"<table class=results><tr><th>scene</th><th>metric</th><th>before ({html.escape(base)})</th>"
             f"<th>after ({html.escape(opt)})</th><th>change</th><th>runs</th></tr>{''.join(out)}</table>"
-            "<p class=muted>Mean of the runs in each arm. One run per arm means a change smaller than the scene's "
-            "run-to-run spread (startup about 2-3 s, fps in combat up to 15 %) is not a result.</p>")
+            f"<p class=muted>{NOISE_NOTE}</p>")
+
+
+def pending(scan_data: dict | None, applied: set[str]) -> list[dict]:
+    """Decisions that need the user first, then levers that apply but were left off."""
+    out = []
+    for f in sorted((scan_data or {}).get("findings", []), key=lambda f: not f.get("needs_yes")):
+        if f["id"] in applied or f.get("applies") is False:
+            continue
+        if not (f.get("needs_yes") or f["status"] == catalog.SHIPPED):
+            continue
+        out.append({**f, "state": "needs your yes" if f.get("needs_yes") else "applies, not turned on"})
+    return out
 
 
 def _pending_html(scan_data: dict | None, applied: set[str]) -> str:
     if not scan_data:
         return ("<p class=muted>Pass <code>--scan scan.json</code> from <code>modlist-optimizer scan</code> to list "
                 "the ideas that need your decision.</p>")
-    rows = []
-    # Decisions that need the user first, then levers that apply but were left off.
-    for f in sorted(scan_data.get("findings", []), key=lambda f: not f.get("needs_yes")):
-        if f["id"] in applied or f.get("applies") is False:
-            continue
-        if not (f.get("needs_yes") or f["status"] == catalog.SHIPPED):
-            continue
-        why = "needs your yes" if f.get("needs_yes") else "applies, not turned on"
-        rows.append(f"<tr><td>{html.escape(f['title'])}<br><a href='{REPO_IDEAS_URL}#{html.escape(f['id'])}'>"
-                    f"<code>{html.escape(f['id'])}</code></a></td><td>{why}</td><td>{html.escape(f['evidence'])}</td></tr>")
+    rows = [f"<tr><td>{html.escape(f['title'])}<br><a href='{REPO_IDEAS_URL}#{html.escape(f['id'])}'>"
+            f"<code>{html.escape(f['id'])}</code></a></td><td>{f['state']}</td><td>{html.escape(f['evidence'])}</td></tr>"
+            for f in pending(scan_data, applied)]
     if not rows:
         return "<p class=muted>Nothing is waiting for a decision.</p>"
     return f"<table><tr><th>idea</th><th>state</th><th>evidence from the scan</th></tr>{''.join(rows)}</table>"
@@ -278,11 +296,106 @@ them with <code>{off_all}</code>. Gains quoted are from the example modlist; you
 """
 
 
+def _md_cell(text: str) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def _fence(lines: list[str]) -> str:
+    body = "\n".join(lines)
+    ticks = "````" if "```" in body else "```"
+    return f"{ticks}diff\n{body}\n{ticks}"
+
+
+def render_markdown(instance: Instance, profile: Profile, results: list[dict] | None = None,
+                    scan_data: dict | None = None, base: str = "off", opt: str = "on",
+                    texts: dict[str, dict[str, str]] | None = None) -> str:
+    """The same report as Markdown, for a gist, an issue or a case study."""
+    manifest = apply.status(profile)
+    texts = idea_texts() if texts is None else texts
+    diffs = file_diffs(instance, profile, manifest)
+    marker = profile.path / CLONE_MARKER
+    source = json.loads(marker.read_text()).get("source", "?") if marker.exists() else "?"
+    n_files = sum(1 for d in diffs if d["diff"])
+    out = [f"# Optimizer report: {profile.name}", "",
+           f"Test profile `{profile.name}`, cloned from `{source}`. The played profile, the other mods, the game "
+           "folder and the saves were not changed.", "",
+           f"**{len(manifest['ideas'])}** optimizations on · **{len(manifest['mods'])}** mods added by the optimizer · "
+           f"**{n_files}** files changed", "", "## Before and after", ""]
+    table = result_table(results or [], base, opt)
+    if table:
+        mark = {"better": " ✅", "worse": " ⚠️", "same": ""}
+        out += [f"| scene | metric | before ({base}) | after ({opt}) | change | runs |", "|---|---|--:|--:|--:|--:|"]
+        out += [f"| {_md_cell(r['scene'])} | {r['metric']} | {r['before']:.2f} | {r['after']:.2f} | "
+                f"{r['pct']:+.1f}%{mark[r['verdict']]} | {r['runs']} |" for r in table]
+        out += ["", f"_{NOISE_NOTE}_"]
+    else:
+        out.append("_No measurements given._")
+    out += ["", "## What was changed and why", "",
+            "Each optimization is one setting; its off value restores the original game behaviour. Undo all of them "
+            "with `modlist-optimizer revert <instance> --profile <clone> --all`. Gains quoted are from the example "
+            "modlist; the numbers above are this modlist's.", ""]
+    for idea_id, record in manifest["ideas"].items():
+        idea = catalog.BY_ID.get(idea_id)
+        t = texts.get(idea_id, {})
+        plugin = catalog.PLUGINS.get(idea.plugin) if idea and idea.plugin else None
+        offs = {f"{k.section}.{k.key}": k.off for k in plugin.keys} if plugin else {}
+        out += [f"### {idea.title if idea else idea_id}", "",
+                f"`{idea_id}` · {idea.area if idea else ''} · in mod `{record.get('mod', '')}` · "
+                f"undo: `revert --idea {idea_id}`", ""]
+        keys = record.get("keys", {})
+        if keys:
+            out += ["| setting | was (off) | now |", "|---|---|---|"]
+            out += [f"| `[{n.split('.', 1)[0]}] {n.split('.', 1)[1]}` | `{_md_cell(offs.get(n, '') or '(empty)')}` | "
+                    f"`{_md_cell(v or '(empty)')}` |" for n, v in keys.items()]
+            out.append("")
+        for f, label in (("What", "What and why"), ("Gain", "Measured gain (example)"), ("Risk", "Risk"),
+                         ("Verify", "How it was checked"), ("Off", "Turn it off")):
+            if t.get(f):
+                out += [f"- **{label}.** {t[f]}"]
+        out.append("")
+    out += ["## Files changed (diff)", ""]
+    for d in diffs:
+        out += [f"<details><summary><code>{html.escape(d['path'])}</code></summary>", "", d["note"], "",
+                _fence(d["diff"]) if d["diff"] else "_No difference._", "", "</details>", ""]
+    rows = pending(scan_data, set(manifest["ideas"]))
+    if scan_data:
+        out += ["## Waiting for a decision", ""]
+        if rows:
+            out += ["| idea | state | evidence from the scan |", "|---|---|---|"]
+            out += [f"| [{_md_cell(f['title'])}]({REPO_IDEAS_URL}#{f['id']}) | {f['state']} | {_md_cell(f['evidence'])} |"
+                    for f in rows]
+        else:
+            out.append("Nothing is waiting for a decision.")
+        out.append("")
+    out += [f"Every idea, including the rejected ones, is explained in [docs/ideas.md]({REPO_IDEAS_URL}). "
+            "Generated by [skyrim-modlist-optimizer](https://github.com/awarebayes/skyrim-modlist-optimizer).", ""]
+    return "\n".join(out)
+
+
+def redact(text: str, instance: Instance) -> str:
+    """Strip local paths before a report is shared: the MO2 instance, the game folder and any user profile folder."""
+    subs = [(str(instance.path), "<MO2 instance>")]
+    if instance.game_dir:
+        subs.insert(0, (str(instance.game_dir), "<game folder>"))
+    home = Path.home()
+    subs.append((str(home), "<home>"))
+    for raw, placeholder in subs:
+        for variant in {raw, raw.replace("\\", "/"), raw.replace("/", "\\"), raw.replace("\\", "\\\\")}:
+            text = re.sub(re.escape(variant), lambda _m, p=placeholder: p, text, flags=re.I)
+    text = re.sub(r"(?i)\b([a-z]:[\\/]+users[\\/]+)[^\\/\s<>\"'`|]+", r"\1<user>", text)
+    return re.sub(r"(/(?:Users|home)/)[^/\s<>\"'`|]+", r"\1<user>", text)
+
+
 def write(instance: Instance, profile: Profile, out: Path, results: Path | None = None, scan_json: Path | None = None,
-          base: str = "off", opt: str = "on", open_browser: bool = True) -> Path:
+          base: str = "off", opt: str = "on", open_browser: bool = True, share: bool = False) -> Path:
+    """out ending in .md writes Markdown, anything else HTML. share strips local paths."""
     rows = stats.read_results(results) if results else None
     scan_data = json.loads(scan_json.read_text()) if scan_json else None
-    out.write_text(render(instance, profile, rows, scan_data, base, opt), encoding="utf-8")
-    if open_browser:
+    markdown = out.suffix.lower() == ".md"
+    text = (render_markdown if markdown else render)(instance, profile, rows, scan_data, base, opt)
+    if share:
+        text = redact(text, instance)
+    out.write_text(text, encoding="utf-8")
+    if open_browser and not markdown:
         webbrowser.open(out.resolve().as_uri())
     return out

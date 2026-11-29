@@ -1,9 +1,10 @@
 import json
+import time
 from pathlib import Path
 
 from conftest import snapshot
 from modlist_optimizer import cli, scan
-from modlist_optimizer.mo2 import Instance
+from modlist_optimizer.mo2 import Instance, Vfs
 
 
 def findings(instance: Path):
@@ -34,7 +35,11 @@ def test_loose_stats_and_old_data(instance: Path):
     assert loose["looseFiles"] == 17  # textures plus SKSE DLL/INI/TOML files
     assert loose["bsaFiles"] == 2
     assert loose["pluginFiles"] == 1
-    assert loose["oldBytes"] >= 5000
+    # The scan dates a file by when it was written to this disk (creation time where the OS has one), which a
+    # test cannot backdate on every OS; look from the future instead.
+    inst = Instance.open(instance)
+    later = scan.loose_stats(Vfs(inst.profile("Main")), 60.0, now=time.time() + 300 * 86400)
+    assert later["oldBytes"] >= 5000
 
 
 def test_debug_flags_only_from_enabled_winners(instance: Path):

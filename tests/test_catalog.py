@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_every_idea_documented():
-    text = (ROOT / "docs" / "ideas.md").read_text()
+    text = (ROOT / "docs" / "ideas.md").read_text(encoding="utf-8")
     anchors = set(re.findall(r'<a id="([a-z0-9-]+)"></a>', text))
     missing = [i.id for i in catalog.IDEAS if i.id not in anchors]
     assert not missing, missing
@@ -31,6 +31,6 @@ def test_idea_keys_exist():
 
 def test_plugin_sources_read_every_key():
     for name, plugin in catalog.PLUGINS.items():
-        src = "\n".join(p.read_text() for p in (ROOT / "plugins" / name).glob("*.cpp"))
+        src = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "plugins" / name).glob("*.cpp"))
         for k in plugin.keys:
             assert f'"{k.key}"' in src, (name, k.key)

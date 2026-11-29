@@ -44,3 +44,21 @@ def test_idea_texts_cover_every_shipped_idea():
 
 def test_inline_escapes_html():
     assert report._inline("a <b> `x<y>`") == "a &lt;b&gt; <code>x&lt;y&gt;</code>"
+
+
+def test_markdown_share_strips_paths(instance: Path, plugin_dir: Path, tmp_path: Path):
+    make_clone(instance)
+    inst = Instance.open(instance)
+    prof = inst.profile("Main-devtools")
+    apply.apply(inst, prof, ["nspperf-merged-tree", "quiet-logs-fpinertia"], plugin_dir, facts(inst, prof))
+    out = tmp_path / "r.md"
+    assert cli.main(["report", str(instance), "--profile", "Main-devtools", "--out", str(out), "--share"]) == 0
+    md = out.read_text()
+    assert str(instance) not in md and "<MO2 instance>" in md  # NspPerf.ini holds the instance path
+    assert "```diff" in md and "+Enabled=1" in md and "### NspPerf" in md
+
+
+def test_redact_user_folders(instance: Path):
+    inst = Instance.open(instance)
+    text = r"C:\Users\someone\.local\x and /Users/someone/x"
+    assert report.redact(text, inst) == r"C:\Users\<user>\.local\x and /Users/<user>/x"

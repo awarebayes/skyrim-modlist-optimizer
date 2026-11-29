@@ -83,7 +83,7 @@ def cmd_status(args) -> int:
 def cmd_report(args) -> int:
     inst, prof = _profile(args)
     out = report.write(inst, prof, Path(args.out), Path(args.results) if args.results else None,
-                       Path(args.scan) if args.scan else None, args.base, args.opt, open_browser=not args.no_open)
+                       Path(args.scan) if args.scan else None, args.base, args.opt, open_browser=not args.no_open, share=args.share)
     print(f"report: {out.resolve()}")
     return 0
 
@@ -135,7 +135,8 @@ def cmd_contribute(args) -> int:
     files = [Path(f) for f in args.files] if args.files else contribute.changed_files(repo)
     print("Would be published:" if files else "Nothing changed in the checkout.")
     for f in files:
-        print(f"  {f}")
+        # Relative and with forward slashes, so the list reads the same on every OS and shows no home folder.
+        print(f"  {f.relative_to(repo).as_posix() if f.is_relative_to(repo) else f}")
     findings = contribute.check(files)
     for x in findings:
         print(f"SCRUB {x['rule']}: {x['file']}:{x['line']}: {x['text']}")
@@ -196,7 +197,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--scan", help="scan.json from `scan --json` for the ideas waiting for a decision")
     s.add_argument("--base", default="off", help="arm label of the original state (default off)")
     s.add_argument("--opt", default="on", help="arm label of the optimized state (default on)")
-    s.add_argument("--out", default="modlist-optimizer-report.html")
+    s.add_argument("--out", default="modlist-optimizer-report.html", help="ends in .md: Markdown (for a gist or issue)")
+    s.add_argument("--share", action="store_true", help="replace local paths and user names with placeholders")
     s.add_argument("--no-open", action="store_true", help="write the file without opening the browser")
     s.set_defaults(func=cmd_report)
 

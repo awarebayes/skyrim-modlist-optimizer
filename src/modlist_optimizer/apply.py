@@ -186,7 +186,7 @@ def _apply_all(instance, profile, ids, plugin_dir, facts, allow_missing_dll, man
             folder = _ensure_mod(instance, profile, manifest, QUIET_MOD)
             target = folder / "SKSE" / "Plugins" / source[1].name
             target.write_text(inifile.set_value(text, section, "bDebugLogging", "false"), encoding="utf-8", newline="")
-            record.update({"mod": QUIET_MOD, "files": [str(target.relative_to(folder))], "copiedFrom": source[0]})
+            record.update({"mod": QUIET_MOD, "files": [target.relative_to(folder).as_posix()], "copiedFrom": source[0]})
         manifest["ideas"][idea_id] = record
         done.append(idea_id)
 

@@ -131,7 +131,9 @@ It writes `modlist-optimizer-report.html` and opens it in the user's browser. Th
 
 Leave out `--results` or `--scan` if that step was not run. In chat, add only what the page cannot know: which
 numbers are inside the noise, which levers you rejected or did not retry and why, and the decisions you need.
-The page holds the user's paths, so it stays on their machine and is never attached to an issue or PR.
+The page holds the user's paths, so it stays on their machine. If the user wants to share it, write
+`--out report.md --share` (paths and user names replaced with placeholders), check it once more by hand, and show
+it to them before it is published anywhere.
 
 ### 7. Offer to contribute (once)
 
