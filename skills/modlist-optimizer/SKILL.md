@@ -115,7 +115,8 @@ modlist-optimizer measure compare results.jsonl
 
 ### 6. Report
 
-Always finish with the browser report, also when nothing was measured:
+Always finish with the browser report, also when nothing was measured. Also run it whenever the user asks to see
+the report or what changed, at any point in the session (it only reads files):
 
 ```
 modlist-optimizer report "<MO2 instance>" --profile <clone> --results results.jsonl --scan scan.json

@@ -52,6 +52,16 @@ with what it does, why, its risk and how to undo just that one, and a diff of ev
   <img alt="Report diff viewer, side by side: the mod list and two plugin settings files, off values on the left" src="docs/img/report-diff-light.png" width="760">
 </picture>
 
+You can ask for the report at any time, not only at the end: tell the agent "show me the report", or run it
+yourself. It only reads files, so it is safe to run as often as you like.
+
+```sh
+# HTML page, opens in your browser
+modlist-optimizer report "<MO2 instance>" --profile "<your profile>-devtools"
+# add the numbers and the open decisions when you have them
+modlist-optimizer report "<MO2 instance>" --profile "<your profile>-devtools" --results results.jsonl --scan scan.json
+```
+
 Screenshots are from the test modlist in `tests/`. A full report from a real list, Nordic Souls 3 PBR, is in
 [this gist](https://gist.github.com/awarebayes/25f2a316b08ebf0906901860093962ff). To share your own:
 `modlist-optimizer report ... --out report.md --share` writes Markdown with your paths and user name replaced.
